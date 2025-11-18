@@ -1,0 +1,5 @@
+# pg_argon2id extension
+comment = 'Argon2id password hashing for PostgreSQL'
+default_version = '1.0'
+module_pathname = '$libdir/pg_argon2id'
+relocatable = true

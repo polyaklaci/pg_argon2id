@@ -1,0 +1,30 @@
+# Object files
+*.o
+*.so
+*.sl
+*.dylib
+
+# Build artifacts
+*.bc
+
+# PostgreSQL extension artifacts
+results/
+regression.diffs
+regression.out
+tmp_check/
+
+# Editor and IDE files
+*~
+*.swp
+*.swo
+.vscode/
+.idea/
+*.sublime-*
+
+# OS specific
+.DS_Store
+Thumbs.db
+
+# Package files
+*.tar.gz
+*.zip

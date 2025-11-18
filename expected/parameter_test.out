@@ -1,0 +1,72 @@
+-- Parameter validation tests for pg_argon2id
+-- Load the extension
+CREATE EXTENSION pg_argon2id;
+-- Test 1: Custom salt length
+SELECT length(argon2id_hash('password', 32)) > 0 AS custom_salt;
+ custom_salt
+-------------
+ t
+(1 row)
+
+-- Test 2: Custom time cost
+SELECT length(argon2id_hash('password', 16, 4)) > 0 AS custom_time;
+ custom_time
+-------------
+ t
+(1 row)
+
+-- Test 3: Custom memory cost (512 MB = 524288 KiB)
+SELECT length(argon2id_hash('password', 16, 3, 524288)) > 0 AS custom_memory;
+ custom_memory
+---------------
+ t
+(1 row)
+
+-- Test 4: Custom parallelism
+SELECT length(argon2id_hash('password', 16, 3, 262144, 8)) > 0 AS custom_parallelism;
+ custom_parallelism
+--------------------
+ t
+(1 row)
+
+-- Test 5: All custom parameters
+SELECT length(argon2id_hash('password', 24, 4, 524288, 6)) > 0 AS all_custom;
+ all_custom
+------------
+ t
+(1 row)
+
+-- Test 6: Verify with custom parameters
+WITH hash_test AS (
+    SELECT argon2id_hash('test', 32, 4, 524288, 8) AS hash
+)
+SELECT argon2id_verify('test', hash) AS verify_custom_params
+FROM hash_test;
+ verify_custom_params
+----------------------
+ t
+(1 row)
+
+-- Test 7: Invalid salt length (too small) - should fail
+SELECT argon2id_hash('password', 4) AS invalid_salt_small;
+ERROR:  salt_length must be between 8 and 32
+-- Test 8: Invalid salt length (too large) - should fail
+SELECT argon2id_hash('password', 64) AS invalid_salt_large;
+ERROR:  salt_length must be between 8 and 32
+-- Test 9: Invalid time cost (too small) - should fail
+SELECT argon2id_hash('password', 16, 0) AS invalid_time_small;
+ERROR:  time_cost must be between 1 and 10
+-- Test 10: Invalid time cost (too large) - should fail
+SELECT argon2id_hash('password', 16, 20) AS invalid_time_large;
+ERROR:  time_cost must be between 1 and 10
+-- Test 11: Invalid memory cost (too small) - should fail
+SELECT argon2id_hash('password', 16, 3, 1024) AS invalid_memory_small;
+ERROR:  memory_cost must be between 8192 and 2097152 KiB
+-- Test 12: Invalid parallelism (too small) - should fail
+SELECT argon2id_hash('password', 16, 3, 262144, 0) AS invalid_parallelism_small;
+ERROR:  parallelism must be between 1 and 16
+-- Test 13: Invalid parallelism (too large) - should fail
+SELECT argon2id_hash('password', 16, 3, 262144, 32) AS invalid_parallelism_large;
+ERROR:  parallelism must be between 1 and 16
+-- Cleanup
+DROP EXTENSION pg_argon2id;
