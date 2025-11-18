@@ -3,7 +3,7 @@
 CREATE EXTENSION pg_argon2id;
 -- Test 1: Basic hash generation with default parameters
 SELECT length(argon2id_hash('test_password')) > 0 AS hash_generated;
- hash_generated
+ hash_generated 
 ----------------
  t
 (1 row)
@@ -11,7 +11,7 @@ SELECT length(argon2id_hash('test_password')) > 0 AS hash_generated;
 -- Test 2: Hash generation produces different results for same password
 -- (due to random salt)
 SELECT argon2id_hash('same_password') != argon2id_hash('same_password') AS different_salts;
- different_salts
+ different_salts 
 -----------------
  t
 (1 row)
@@ -22,7 +22,7 @@ WITH hash_test AS (
 )
 SELECT argon2id_verify('my_secret_password', hash) AS correct_password
 FROM hash_test;
- correct_password
+ correct_password 
 ------------------
  t
 (1 row)
@@ -33,35 +33,35 @@ WITH hash_test AS (
 )
 SELECT argon2id_verify('wrong_password', hash) AS incorrect_password
 FROM hash_test;
- incorrect_password
+ incorrect_password 
 --------------------
  f
 (1 row)
 
 -- Test 5: Hash format check (should start with $argon2id$)
 SELECT substring(argon2id_hash('test') from 1 for 10) AS hash_prefix;
- hash_prefix
+ hash_prefix 
 -------------
  $argon2id$
 (1 row)
 
 -- Test 6: Empty password handling
 SELECT length(argon2id_hash('')) > 0 AS empty_password_hash;
- empty_password_hash
+ empty_password_hash 
 ---------------------
  t
 (1 row)
 
 -- Test 7: Unicode password support
 SELECT length(argon2id_hash('пароль123')) > 0 AS unicode_password;
- unicode_password
+ unicode_password 
 ------------------
  t
 (1 row)
 
 -- Test 8: Long password support
 SELECT length(argon2id_hash(repeat('a', 100))) > 0 AS long_password;
- long_password
+ long_password 
 ---------------
  t
 (1 row)

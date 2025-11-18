@@ -3,35 +3,35 @@
 CREATE EXTENSION pg_argon2id;
 -- Test 1: Custom salt length
 SELECT length(argon2id_hash('password', 32)) > 0 AS custom_salt;
- custom_salt
+ custom_salt 
 -------------
  t
 (1 row)
 
 -- Test 2: Custom time cost
 SELECT length(argon2id_hash('password', 16, 4)) > 0 AS custom_time;
- custom_time
+ custom_time 
 -------------
  t
 (1 row)
 
 -- Test 3: Custom memory cost (512 MB = 524288 KiB)
 SELECT length(argon2id_hash('password', 16, 3, 524288)) > 0 AS custom_memory;
- custom_memory
+ custom_memory 
 ---------------
  t
 (1 row)
 
 -- Test 4: Custom parallelism
 SELECT length(argon2id_hash('password', 16, 3, 262144, 8)) > 0 AS custom_parallelism;
- custom_parallelism
+ custom_parallelism 
 --------------------
  t
 (1 row)
 
 -- Test 5: All custom parameters
 SELECT length(argon2id_hash('password', 24, 4, 524288, 6)) > 0 AS all_custom;
- all_custom
+ all_custom 
 ------------
  t
 (1 row)
@@ -42,7 +42,7 @@ WITH hash_test AS (
 )
 SELECT argon2id_verify('test', hash) AS verify_custom_params
 FROM hash_test;
- verify_custom_params
+ verify_custom_params 
 ----------------------
  t
 (1 row)

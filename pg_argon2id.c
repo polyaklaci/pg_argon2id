@@ -10,9 +10,11 @@
 
 #include "postgres.h"
 #include "fmgr.h"
+#include "varatt.h"
 #include "utils/builtins.h"
 #include "libpq/pqformat.h"
 #include "mb/pg_wchar.h"
+#include "port.h"
 
 #include <argon2.h>
 #include <string.h>
@@ -36,12 +38,15 @@ PG_MODULE_MAGIC;
 #define MIN_SALT_LENGTH 8
 #define MAX_SALT_LENGTH 32
 
-/* Function declarations */
-PG_FUNCTION_INFO_V1(argon2id_hash);
-PG_FUNCTION_INFO_V1(argon2id_verify);
+/*
+ * Function declarations
+ * Note: We use pg_ prefix to avoid naming conflicts with argon2 library functions
+ */
+PG_FUNCTION_INFO_V1(pg_argon2id_hash);
+PG_FUNCTION_INFO_V1(pg_argon2id_verify);
 
 /*
- * argon2id_hash
+ * pg_argon2id_hash
  *
  * Generate an Argon2id hash from a plaintext password.
  *
@@ -56,7 +61,7 @@ PG_FUNCTION_INFO_V1(argon2id_verify);
  *   A text string containing the encoded hash in Argon2 format
  */
 Datum
-argon2id_hash(PG_FUNCTION_ARGS)
+pg_argon2id_hash(PG_FUNCTION_ARGS)
 {
 	text *password_text;
 	char *password;
@@ -65,6 +70,7 @@ argon2id_hash(PG_FUNCTION_ARGS)
 	int time_cost = DEFAULT_TIME_COST;
 	int memory_cost = DEFAULT_MEMORY_COST;
 	int parallelism = DEFAULT_PARALLELISM;
+	uint8 *salt;
 	char *encoded;
 	size_t encoded_len;
 	int result;
@@ -126,6 +132,22 @@ argon2id_hash(PG_FUNCTION_ARGS)
 	}
 
 	/*
+	 * Generate cryptographically secure random salt.
+	 * We use PostgreSQL's pg_strong_random() which provides
+	 * cryptographic-quality random bytes.
+	 */
+	salt = (uint8 *) palloc(salt_length);
+	if (!pg_strong_random(salt, salt_length))
+	{
+		pfree(salt);
+		memset(password, 0, password_len);
+		pfree(password);
+		ereport(ERROR,
+				(errcode(ERRCODE_INTERNAL_ERROR),
+				 errmsg("failed to generate random salt")));
+	}
+
+	/*
 	 * Calculate the maximum length of the encoded hash.
 	 * The argon2_encodedlen function calculates the required buffer size.
 	 */
@@ -138,14 +160,16 @@ argon2id_hash(PG_FUNCTION_ARGS)
 
 	/*
 	 * Generate the hash using argon2id_hash_encoded.
-	 * This function generates a random salt internally and returns
-	 * the complete encoded hash string.
+	 * We provide the salt we generated using pg_strong_random().
 	 */
 	result = argon2id_hash_encoded(time_cost, memory_cost, parallelism,
 								   password, password_len,
-								   NULL, salt_length,  /* NULL = generate random salt */
+								   salt, salt_length,
 								   DEFAULT_HASH_LENGTH,
 								   encoded, encoded_len);
+
+	/* Clean up the salt (no longer needed) */
+	pfree(salt);
 
 	/* Clear the password from memory for security */
 	memset(password, 0, password_len);
@@ -169,7 +193,7 @@ argon2id_hash(PG_FUNCTION_ARGS)
 }
 
 /*
- * argon2id_verify
+ * pg_argon2id_verify
  *
  * Verify a plaintext password against an Argon2id hash.
  *
@@ -181,7 +205,7 @@ argon2id_hash(PG_FUNCTION_ARGS)
  *   true if the password matches the hash, false otherwise
  */
 Datum
-argon2id_verify(PG_FUNCTION_ARGS)
+pg_argon2id_verify(PG_FUNCTION_ARGS)
 {
 	text *password_text;
 	text *hash_text;

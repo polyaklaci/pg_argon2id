@@ -28,7 +28,7 @@ CREATE FUNCTION argon2id_hash(
     parallelism integer DEFAULT 4
 )
 RETURNS text
-AS 'MODULE_PATHNAME', 'argon2id_hash'
+AS 'MODULE_PATHNAME', 'pg_argon2id_hash'
 LANGUAGE C STRICT IMMUTABLE;
 
 COMMENT ON FUNCTION argon2id_hash(text, integer, integer, integer, integer) IS
@@ -54,7 +54,7 @@ CREATE FUNCTION argon2id_verify(
     hash text
 )
 RETURNS boolean
-AS 'MODULE_PATHNAME', 'argon2id_verify'
+AS 'MODULE_PATHNAME', 'pg_argon2id_verify'
 LANGUAGE C STRICT IMMUTABLE;
 
 COMMENT ON FUNCTION argon2id_verify(text, text) IS
